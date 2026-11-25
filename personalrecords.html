@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>AG Personal Records</title>
+  <script>
+    (function () {
+      try {
+        const savedTheme = localStorage.getItem('ag-check-in-theme');
+        const theme = savedTheme === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      } catch (error) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.style.colorScheme = 'dark';
+      }
+    })();
+  </script>
+  <style>
+    @font-face {
+      font-family: 'Rajdhani';
+      src: url('assets/fonts/Rajdhani-Light.ttf') format('truetype');
+      font-weight: 300;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Rajdhani';
+      src: url('assets/fonts/Rajdhani-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Rajdhani';
+      src: url('assets/fonts/Rajdhani-Medium.ttf') format('truetype');
+      font-weight: 500;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Rajdhani';
+      src: url('assets/fonts/Rajdhani-SemiBold.ttf') format('truetype');
+      font-weight: 600;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Rajdhani';
+      src: url('assets/fonts/Rajdhani-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-display: swap;
+    }
+
+    :root {
+      --page-bg: #000000;
+      --page-bg-end: #000000;
+      --page-bg-accent: rgba(255, 212, 0, 0.10);
+      --sidebar-bg: #000000;
+      --main-bg: #000000;
+      --border: #222222;
+      --panel: #111111;
+      --text: #ffd400;
+      --title: #ffffff;
+      --link: #ffd400;
+      --link-hover-bg: #1a1a1a;
+      --main-heading: #ffffff;
+      --muted: rgba(255, 255, 255, 0.72);
+      --accent: #ffd400;
+      --danger: #ff6b6b;
+      --success: #22c55e;
+      --toggle-bg: rgba(255, 255, 255, 0.08);
+      --toggle-border: rgba(255, 255, 255, 0.14);
+      --toggle-text: #ffffff;
+      --toggle-shadow: rgba(0, 0, 0, 0.22);
+    }
+    body[data-theme='light'] {
+      --page-bg: #f7f7f4;
+      --page-bg-end: #ffffff;
+      --page-bg-accent: rgba(255, 212, 0, 0.16);
+      --sidebar-bg: #ffffff;
+      --main-bg: #ffffff;
+      --border: #d8d5cb;
+      --panel: #eceae4;
+      --text: #111111;
+      --title: #111111;
+      --link: #111111;
+      --link-hover-bg: rgba(0, 0, 0, 0.05);
+      --main-heading: #111111;
+      --muted: rgba(17, 17, 17, 0.70);
+      --toggle-bg: #fdfcf8;
+      --toggle-border: rgba(0, 0, 0, 0.12);
+      --toggle-text: #111111;
+      --toggle-shadow: rgba(0, 0, 0, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Rajdhani', Arial, sans-serif;
+      background:
+        radial-gradient(circle at top, var(--page-bg-accent), transparent 35%),
+        linear-gradient(180deg, var(--page-bg) 0%, var(--page-bg-end) 100%);
+      color: var(--text);
+    }
+    .theme-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      width: 48px;
+      height: 48px;
+      border: 1px solid var(--toggle-border);
+      border-radius: 999px;
+      background: var(--toggle-bg);
+      color: var(--toggle-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 12px 28px var(--toggle-shadow);
+      backdrop-filter: blur(10px);
+    }
+    .theme-toggle svg { width: 22px; height: 22px; fill: currentColor; }
+    .theme-toggle .sun-icon, .theme-toggle .moon-icon { display: none; }
+    :root[data-theme='dark'] .theme-toggle .sun-icon { display: block; }
+    :root[data-theme='light'] .theme-toggle .moon-icon { display: block; }
+
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 260px;
+      padding: 20px;
+      overflow-y: auto;
+      flex: 0 0 260px;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+    }
+    .logo { display: block; width: 100%; margin-bottom: 20px; }
+    .sidebar-title {
+      margin: 0 0 16px;
+      color: var(--title);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    .sidebar-link {
+      display: block;
+      margin-bottom: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel);
+      color: var(--link);
+      font-size: 14px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+    .sidebar-link:hover {
+      transform: translateX(2px);
+      border-color: var(--text);
+      background: var(--link-hover-bg);
+    }
+    .sidebar-link.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #000000;
+      font-weight: 700;
+    }
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 60px 40px;
+      background: var(--main-bg);
+    }
+    .content { width: min(100%, 900px); margin: 0 auto; }
+    h1 {
+      margin: 0 0 6px;
+      color: var(--main-heading);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    .subtitle { margin: 0 0 28px; color: var(--text); font-size: 14px; opacity: 0.85; }
+    .panel {
+      margin-bottom: 20px;
+      padding: 22px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+    .panel h2 { margin: 0 0 16px; color: var(--main-heading); font-size: 21px; }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--main-heading);
+      font-size: 14px;
+      font-weight: 700;
+    }
+    input {
+      display: block;
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--sidebar-bg);
+      color: var(--main-heading);
+      font: 500 15px 'Rajdhani', Arial, sans-serif;
+    }
+    input:focus, button:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .button {
+      display: inline-block;
+      padding: 11px 18px;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      background: var(--accent);
+      color: #000000;
+      font: 700 15px 'Rajdhani', Arial, sans-serif;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .button:hover { filter: brightness(0.92); }
+    .button:disabled { cursor: wait; opacity: 0.65; }
+    .status { min-height: 22px; margin-top: 12px; color: var(--muted); font-size: 14px; }
+    .status.error { color: var(--danger); }
+    .status.success { color: var(--success); }
+    .records-wrap { overflow-x: auto; }
+    .table-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .table-toolbar .status { margin: 0; }
+    .records-table { width: 100%; border-collapse: collapse; table-layout: fixed; color: var(--main-heading); }
+    .records-table th, .records-table td {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+      font-weight: 400;
+    }
+    .records-table th { color: var(--text); font-size: 15px; letter-spacing: 0.5px; }
+    .records-table th:first-child, .records-table td:first-child { width: 50%; }
+    .records-table td:nth-child(2), .records-table td:nth-child(2) .editable-cell {
+      color: #22c55e;
+    }
+    .records-table tr[data-id] { cursor: grab; }
+    .records-table tr[data-id]:active { cursor: grabbing; }
+    .records-table tr.is-dragging { opacity: 0.35; }
+    .editable-cell {
+      min-height: 36px;
+      padding: 8px;
+      border-radius: 6px;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      cursor: text;
+    }
+    .editable-cell:focus { outline: 2px solid var(--accent); outline-offset: 2px; background: var(--sidebar-bg); }
+    .editable-cell:empty::before { content: attr(data-placeholder); color: var(--muted); }
+    .row-delete {
+      float: right;
+      width: 28px;
+      height: 28px;
+      margin: -5px -6px -5px 8px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      font: 700 18px/28px 'Rajdhani', Arial, sans-serif;
+      cursor: pointer;
+    }
+    .row-delete:hover { background: var(--danger); color: #ffffff; }
+    .empty-row { color: var(--muted); text-align: center !important; }
+    .hidden { display: none !important; }
+    .back-link { display: inline-block; margin-bottom: 26px; color: var(--link); }
+
+    @media (max-width: 720px) {
+      .layout { display: block; }
+      .sidebar { width: 100%; padding: 14px 16px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .logo { width: min(220px, 70%); margin-bottom: 12px; }
+      .sidebar-title { margin-bottom: 10px; }
+      .sidebar-link { display: inline-block; margin: 0 6px 6px 0; }
+      .main { padding: 36px 16px; }
+      .panel { padding: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle light mode" title="Toggle light mode">
+    <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.5"/>
+      <path d="M12 2.5v2.7M12 18.8v2.7M2.5 12h2.7M18.8 12h2.7M5.2 5.2l1.9 1.9m9.8 9.8 1.9 1.9m0-13.6-1.9 1.9m-9.8 9.8-1.9 1.9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/>
+    </svg>
+    <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M21 14.2A9 9 0 0 1 9.8 3a1 1 0 0 0-1.2 1.2A8 8 0 1 0 19.8 15.4a1 1 0 0 0 1.2-1.2Z"/>
+    </svg>
+  </button>
+  <div class="layout">
+    <aside class="sidebar">
+      <img src="assets/images/ag-logo.png" alt="AG Logo" class="logo">
+      <h2 class="sidebar-title">Tools</h2>
+      <a class="sidebar-link" href="index.html">Back To System</a>
+      <a class="sidebar-link" href="checkins.html">Check Ins</a>
+      <a class="sidebar-link active" href="personalrecords.html" aria-current="page">Personal Records</a>
+    </aside>
+    <main class="main">
+      <div class="content">
+        <a class="back-link" href="index.html">← Back to system</a>
+        <h1>Personal Records</h1>
+        <p class="subtitle">Keep a private list of your exercises and records.</p>
+
+        <section class="panel" id="loginPanel" aria-labelledby="loginHeading">
+          <h2 id="loginHeading">Client access</h2>
+          <form id="loginForm">
+            <div class="field">
+              <label for="clientCode">Client code</label>
+              <input id="clientCode" name="clientCode" type="text" autocomplete="off" spellcheck="false" required>
+            </div>
+            <button class="button" id="loginButton" type="submit">Check Code</button>
+            <div class="status" id="loginStatus" role="status" aria-live="polite"></div>
+          </form>
+        </section>
+
+        <section class="hidden" id="recordsArea" aria-label="Personal records">
+          <section class="panel" aria-labelledby="tableHeading">
+            <h2 id="tableHeading" class="hidden">Your records</h2>
+            <div class="table-toolbar">
+              <button class="button" id="addRowButton" type="button">Add Row</button>
+              <div class="status" id="recordStatus" role="status" aria-live="polite"></div>
+              <button class="button" id="saveTableButton" type="button">Save Table</button>
+            </div>
+            <div class="records-wrap">
+              <table class="records-table">
+                <thead>
+                  <tr><th scope="col">EXERCISE NAME</th><th scope="col">PERSONAL RECORD</th></tr>
+                </thead>
+                <tbody id="recordsBody">
+                  <tr><td class="empty-row" colspan="2">Loading records...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const PERSONAL_RECORDS_API_URL = 'https://script.google.com/macros/s/AKfycbz0dgjwmutx6nOlosgtsvWTFdNNk7Y7FXQIYqZ_Dj_z2lAEqRP8KRD9syu3xZm4I_VyGw/exec';
+    const themeToggle = document.getElementById('themeToggle');
+    const loginForm = document.getElementById('loginForm');
+    const loginPanel = document.getElementById('loginPanel');
+    const clientCodeInput = document.getElementById('clientCode');
+    const loginButton = document.getElementById('loginButton');
+    const loginStatus = document.getElementById('loginStatus');
+    const recordsArea = document.getElementById('recordsArea');
+    const addRowButton = document.getElementById('addRowButton');
+    const saveTableButton = document.getElementById('saveTableButton');
+    const recordStatus = document.getElementById('recordStatus');
+    const recordsBody = document.getElementById('recordsBody');
+    let approvedCode = '';
+    let saveInProgress = false;
+    let draggingRow = null;
+    let dragPreview = null;
+
+    function setStatus(element, message, type) {
+      element.textContent = message;
+      element.className = `status${type ? ` ${type}` : ''}`;
+    }
+
+    function applyTheme(theme) {
+      document.body.setAttribute('data-theme', theme);
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.style.colorScheme = theme;
+      try {
+        localStorage.setItem('ag-check-in-theme', theme);
+      } catch (error) {
+        // Theme still applies for this page when browser storage is unavailable.
+      }
+    }
+
+    applyTheme(document.documentElement.getAttribute('data-theme') || 'dark');
+
+    async function requestApi(action, details = {}) {
+      if (!PERSONAL_RECORDS_API_URL || PERSONAL_RECORDS_API_URL.includes('PASTE_NEW_APPS_SCRIPT')) {
+        throw new Error('Personal Records is not connected yet. Complete the Apps Script setup first.');
+      }
+      const response = await fetch(PERSONAL_RECORDS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({ action, code: approvedCode, ...details })
+      });
+      if (!response.ok) throw new Error('Could not contact Personal Records. Please try again later.');
+      const result = await response.json();
+      if (!result || result.ok !== true) {
+        throw new Error(result && typeof result.error === 'string' ? result.error : 'The request could not be completed.');
+      }
+      return result;
+    }
+
+    function renderRecords(records) {
+      recordsBody.replaceChildren();
+      if (!records.length) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 2;
+        cell.className = 'empty-row';
+        cell.textContent = 'No records yet. Use "Add Row" to begin.';
+        row.append(cell);
+        recordsBody.append(row);
+        return;
+      }
+
+      records.forEach((record) => {
+        appendRecordRow(record.exercise || '', record.record || '', record.id || '');
+      });
+    }
+
+    function appendRecordRow(exercise = '', record = '', id = '') {
+      const emptyState = recordsBody.querySelector('.empty-row');
+      if (emptyState) recordsBody.replaceChildren();
+
+      const row = document.createElement('tr');
+      row.dataset.id = id;
+      row.draggable = true;
+
+      const exerciseCell = document.createElement('td');
+      const exerciseText = document.createElement('div');
+      exerciseText.className = 'editable-cell';
+      exerciseText.contentEditable = 'true';
+      exerciseText.dataset.column = 'exercise';
+      exerciseText.dataset.placeholder = 'Exercise name';
+      exerciseText.textContent = exercise;
+      exerciseText.setAttribute('role', 'textbox');
+      exerciseText.setAttribute('aria-label', 'Exercise name');
+
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'row-delete';
+      deleteButton.textContent = '×';
+      deleteButton.title = 'Delete row';
+      deleteButton.setAttribute('aria-label', 'Delete row');
+      deleteButton.addEventListener('click', () => {
+        row.remove();
+        if (!recordsBody.querySelector('tr')) renderRecords([]);
+      });
+
+      row.addEventListener('dragstart', (event) => {
+        if (event.target.closest('button')) {
+          event.preventDefault();
+          return;
+        }
+        draggingRow = row;
+        row.classList.add('is-dragging');
+        dragPreview = document.createElement('div');
+        dragPreview.setAttribute('aria-hidden', 'true');
+        dragPreview.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: -10000px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          align-items: center;
+          gap: 12px;
+          width: ${row.getBoundingClientRect().width}px;
+          padding: 12px 16px;
+          border: 2px solid var(--accent);
+          border-radius: 14px;
+          background: var(--panel);
+          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+          color: var(--main-heading);
+          font: 500 16px 'Rajdhani', Arial, sans-serif;
+          opacity: 0.9;
+          pointer-events: none;
+        `;
+        const exercisePreview = document.createElement('span');
+        exercisePreview.textContent = exerciseText.textContent;
+        exercisePreview.style.cssText = 'min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap;';
+        const recordPreview = document.createElement('span');
+        recordPreview.textContent = recordText.textContent;
+        recordPreview.style.cssText = 'min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; color: #22c55e;';
+        dragPreview.append(exercisePreview, recordPreview);
+        document.body.append(dragPreview);
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', row.dataset.id || 'personal-record-row');
+        event.dataTransfer.setDragImage(dragPreview, event.offsetX, event.offsetY);
+      });
+      row.addEventListener('dragend', () => {
+        row.classList.remove('is-dragging');
+        if (dragPreview) {
+          dragPreview.remove();
+          dragPreview = null;
+        }
+        draggingRow = null;
+      });
+      row.addEventListener('dragover', (event) => {
+        if (!draggingRow || draggingRow === row) return;
+        event.preventDefault();
+        const bounds = row.getBoundingClientRect();
+        const insertAfter = event.clientY > bounds.top + bounds.height / 2;
+        recordsBody.insertBefore(draggingRow, insertAfter ? row.nextSibling : row);
+      });
+      row.addEventListener('drop', (event) => {
+        if (!draggingRow) return;
+        event.preventDefault();
+        setStatus(recordStatus, 'Row order changed. Press Save Table to save.', '');
+      });
+      exerciseCell.append(deleteButton, exerciseText);
+
+      const recordCell = document.createElement('td');
+      const recordText = document.createElement('div');
+      recordText.className = 'editable-cell';
+      recordText.contentEditable = 'true';
+      recordText.dataset.column = 'record';
+      recordText.dataset.placeholder = 'Personal record';
+      recordText.textContent = record;
+      recordText.setAttribute('role', 'textbox');
+      recordText.setAttribute('aria-label', 'Personal record');
+      recordCell.append(recordText);
+
+      row.append(exerciseCell, recordCell);
+      recordsBody.append(row);
+
+      [exerciseText, recordText].forEach((cell) => {
+        cell.addEventListener('paste', (event) => {
+          event.preventDefault();
+          const text = event.clipboardData.getData('text/plain');
+          document.execCommand('insertText', false, text);
+        });
+      });
+    }
+
+    function collectRecords() {
+      const records = [];
+      for (const row of recordsBody.querySelectorAll('tr[data-id]')) {
+        const exerciseCell = row.querySelector('[data-column="exercise"]');
+        const recordCell = row.querySelector('[data-column="record"]');
+        const exercise = exerciseCell.textContent.replace(/×$/, '').trim();
+        const record = recordCell.textContent.trim();
+        if (!exercise && !record) continue;
+        if (!exercise || !record) {
+          throw new Error('Complete both columns for every row before saving.');
+        }
+        records.push({ id: row.dataset.id || '', exercise, record });
+      }
+      return records;
+    }
+
+    async function saveTable(showSuccess = true) {
+      if (saveInProgress) return;
+      let records;
+      try {
+        records = collectRecords();
+      } catch (error) {
+        setStatus(recordStatus, error.message, 'error');
+        return;
+      }
+
+      saveInProgress = true;
+      saveTableButton.disabled = true;
+      setStatus(recordStatus, 'Saving table...', '');
+      try {
+        await requestApi('save', { records });
+        await loadRecords();
+        setStatus(recordStatus, showSuccess ? 'Table saved.' : 'Saved.', 'success');
+      } catch (error) {
+        setStatus(recordStatus, error.message, 'error');
+      } finally {
+        saveInProgress = false;
+        saveTableButton.disabled = false;
+      }
+    }
+
+    async function loadRecords() {
+      const result = await requestApi('list');
+      renderRecords(Array.isArray(result.records) ? result.records : []);
+    }
+
+    themeToggle.addEventListener('click', () => {
+      const currentTheme = document.body.getAttribute('data-theme') || 'dark';
+      applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+    });
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const code = clientCodeInput.value.trim().toUpperCase();
+      if (!code) {
+        setStatus(loginStatus, 'Please enter your client code.', 'error');
+        return;
+      }
+
+      loginButton.disabled = true;
+      setStatus(loginStatus, 'Checking code...', '');
+      try {
+        approvedCode = code;
+        await loadRecords();
+        clientCodeInput.disabled = true;
+        loginButton.classList.add('hidden');
+        loginPanel.classList.add('hidden');
+        recordsArea.classList.remove('hidden');
+        setStatus(loginStatus, 'Code accepted.', 'success');
+      } catch (error) {
+        approvedCode = '';
+        setStatus(loginStatus, error.message, 'error');
+      } finally {
+        loginButton.disabled = false;
+      }
+    });
+
+    addRowButton.addEventListener('click', () => {
+      appendRecordRow();
+      const newCell = recordsBody.querySelector('tr:last-child [data-column="exercise"]');
+      if (newCell) newCell.focus();
+      setStatus(recordStatus, 'New row added. Press Save Table to save.', '');
+    });
+
+    saveTableButton.addEventListener('click', () => saveTable(true));
+  </script>
+</body>
+</html>

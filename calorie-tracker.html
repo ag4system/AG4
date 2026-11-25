@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>AG Calorie Tracker</title>
+  <script>
+    (function () {
+      try {
+        const theme = localStorage.getItem('ag-check-in-theme') === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+      } catch (error) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.style.colorScheme = 'dark';
+      }
+    })();
+  </script>
+  <style>
+    @font-face { font-family: 'Rajdhani'; src: url('assets/fonts/Rajdhani-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+    @font-face { font-family: 'Rajdhani'; src: url('assets/fonts/Rajdhani-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+    @font-face { font-family: 'Rajdhani'; src: url('assets/fonts/Rajdhani-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+    @font-face { font-family: 'Rajdhani'; src: url('assets/fonts/Rajdhani-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+    :root {
+      --bg: #000; --panel: #111; --field: #080808; --border: #282828;
+      --text: #ffd400; --heading: #fff; --muted: #bbb; --accent: #ffd400;
+      --positive: #22c55e; --danger: #ff6b6b;
+      --toggle-bg: rgba(255, 255, 255, 0.08);
+      --toggle-border: rgba(255, 255, 255, 0.14);
+      --toggle-text: #ffffff;
+      --toggle-shadow: rgba(0, 0, 0, 0.22);
+    }
+    body[data-theme='light'] {
+      --bg: #f7f7f4; --panel: #fff; --field: #f4f3ef; --border: #d8d5cb;
+      --text: #151515; --heading: #111; --muted: #555; --accent: #d9a441;
+      --toggle-bg: #fdfcf8;
+      --toggle-border: rgba(0, 0, 0, 0.12);
+      --toggle-text: #111111;
+      --toggle-shadow: rgba(0, 0, 0, 0.10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      background: radial-gradient(circle at top, rgba(255,212,0,.1), transparent 36%), var(--bg);
+      font: 500 16px 'Rajdhani', Arial, sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button, select, input { color: var(--heading); }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wrap { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 56px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+    .topbar a { color: var(--text); text-decoration: none; }
+    .topbar-actions { display: flex; gap: 8px; }
+    .theme-toggle {
+      width: 48px;
+      height: 48px;
+      flex: 0 0 auto;
+      border: 1px solid var(--toggle-border);
+      border-radius: 999px;
+      background: var(--toggle-bg);
+      color: var(--toggle-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 12px 28px var(--toggle-shadow);
+      backdrop-filter: blur(10px);
+    }
+    .theme-toggle svg { width: 22px; height: 22px; fill: currentColor; }
+    .theme-toggle .sun-icon, .theme-toggle .moon-icon { display: none; }
+    body[data-theme='dark'] .theme-toggle .sun-icon { display: block; }
+    body[data-theme='light'] .theme-toggle .moon-icon { display: block; }
+    h1 { margin: 0 0 4px; color: var(--heading); font-size: clamp(28px, 5vw, 38px); }
+    h2 { margin: 0 0 14px; color: var(--heading); font-size: 22px; }
+    p { margin: 0 0 14px; }
+    .muted, .subtitle { color: var(--muted); }
+    .subtitle { margin-bottom: 22px; }
+    .card { margin-bottom: 18px; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+    .hidden { display: none !important; }
+    .row { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
+    .field { flex: 1 1 180px; }
+    label { display: block; margin-bottom: 6px; color: var(--heading); font-weight: 700; }
+    input, select {
+      width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--border);
+      border-radius: 7px; background: var(--field);
+    }
+    .btn {
+      min-height: 40px; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 7px;
+      background: var(--accent); color: #000; font-weight: 700; cursor: pointer;
+    }
+    .btn.secondary { background: transparent; color: var(--text); }
+    .btn.danger { border-color: var(--danger); color: var(--danger); }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    .status { min-height: 22px; margin-top: 10px; }
+    .status.error { color: var(--danger); }
+    .status.success { color: var(--positive); }
+    .controls { display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)) auto auto; gap: 10px; align-items: end; }
+    .summary { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .summary-box { padding: 14px; border: 1px solid var(--border); border-radius: 8px; }
+    .summary-box span { display: block; color: var(--muted); }
+    .summary-box strong { color: var(--heading); font-size: 24px; }
+    .calendar-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .calendar-head h2 { margin: 0; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+    .weekday { padding: 5px 2px; color: var(--muted); text-align: center; font-weight: 700; }
+    .day {
+      min-height: 74px; padding: 6px; border: 1px solid var(--border); border-radius: 7px;
+      background: var(--field); color: var(--heading); text-align: left; cursor: pointer;
+    }
+    .day:disabled { opacity: .32; cursor: default; }
+    .day.selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .day.today .day-number { color: var(--accent); }
+    .day-number { display: block; font-size: 15px; font-weight: 700; }
+    .day-total { display: block; margin-top: 4px; color: var(--text); font-size: 12px; }
+    .entries { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+    .entry { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; background: var(--field); }
+    .entry strong { color: var(--heading); }
+    .entry-meta { min-width: 0; overflow-wrap: anywhere; }
+    .entry .btn { flex: 0 0 auto; }
+    .estimate-note { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    .source-list { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+    .source-list a { color: var(--text); }
+    .chart-wrap { position: relative; min-height: 280px; }
+    .chart-ranges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .chart-range-btn[aria-pressed='true'] { background: var(--accent); color: #000; }
+    .footer-note { color: var(--muted); font-size: 13px; }
+    @media (max-width: 620px) {
+      .wrap { width: min(100% - 20px, 1120px); padding-top: 16px; }
+      .card { padding: 14px; }
+      .controls { grid-template-columns: 1fr 1fr; }
+      .day { min-height: 60px; padding: 4px; }
+      .day-total { font-size: 10px; }
+      .calendar-grid { gap: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="topbar">
+      <a href="index.html">← AG Training Programs</a>
+      <div class="topbar-actions">
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle light mode" title="Toggle light mode">
+          <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5"/>
+            <path d="M12 2.5v2.7M12 18.8v2.7M2.5 12h2.7M18.8 12h2.7M5.2 5.2l1.9 1.9m9.8 9.8 1.9 1.9m0-13.6-1.9 1.9m-9.8 9.8-1.9 1.9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"/>
+          </svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 14.2A9 9 0 0 1 9.8 3a1 1 0 0 0-1.2 1.2A8 8 0 1 0 19.8 15.4a1 1 0 0 0 1.2-1.2Z"/>
+          </svg>
+        </button>
+        <button class="btn secondary hidden" id="logoutButton" type="button">Log out</button>
+      </div>
+    </header>
+    <h1>Calorie Tracker</h1>
+    <p class="subtitle">Log food by day, review your monthly totals, and follow your calorie trend.</p>
+
+    <section class="card" id="loginPanel">
+      <h2>Client access</h2>
+      <form id="loginForm">
+        <div class="row">
+          <div class="field">
+            <label for="clientCode">Client code</label>
+            <input id="clientCode" name="clientCode" type="text" autocomplete="off" spellcheck="false" required>
+          </div>
+          <button class="btn" id="loginButton" type="submit">Check code</button>
+        </div>
+      </form>
+      <div class="status" id="loginStatus" role="status" aria-live="polite"></div>
+    </section>
+
+    <div id="trackerArea" class="hidden">
+      <section class="card">
+        <div class="controls">
+          <div><label for="yearSelect">Year</label><select id="yearSelect"></select></div>
+          <div><label for="monthSelect">Month</label><select id="monthSelect"></select></div>
+          <button class="btn secondary" id="previousMonth" type="button" aria-label="Previous month">← Month</button>
+          <button class="btn secondary" id="nextMonth" type="button" aria-label="Next month">Month →</button>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Calorie calendar">
+        <div class="calendar-head"><h2 id="calendarTitle"></h2></div>
+        <div class="calendar-grid" id="calendarGrid" role="grid"></div>
+      </section>
+
+      <section class="card">
+        <h2 id="selectedDateTitle">Selected day</h2>
+        <div class="summary">
+          <div class="summary-box"><span>Selected day</span><strong id="dailyTotal">0 kcal</strong></div>
+          <div class="summary-box"><span>Selected month</span><strong id="monthlyTotal">0 kcal</strong></div>
+        </div>
+        <form id="foodForm" style="margin-top:18px">
+          <div class="row">
+            <div class="field">
+              <label for="foodName">Food or brand</label>
+              <input id="foodName" type="text" list="foodOptions" maxlength="200" placeholder="e.g. apple or Brand snack bar 200 kcal" required>
+              <datalist id="foodOptions"></datalist>
+            </div>
+            <div class="field" style="flex:0 1 140px">
+              <label for="foodCalories">Calories (kcal)</label>
+              <input id="foodCalories" type="number" min="0" max="100000" step="1" required>
+            </div>
+            <button class="btn secondary" id="estimateButton" type="button">Gemini estimate</button>
+            <button class="btn" type="submit">Add food</button>
+          </div>
+          <p class="estimate-note">Database values are averages. Gemini estimates use model knowledge without a live web search; check branded-product results before adding.</p>
+          <div class="status" id="foodStatus" role="status" aria-live="polite"></div>
+          <div id="estimateDetails"></div>
+        </form>
+        <ul class="entries" id="entriesList"></ul>
+        <div class="row" style="margin-top:16px">
+          <button class="btn" id="saveButton" type="button">Save this day</button>
+          <div class="status" id="saveStatus" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 id="chartTitle">Daily calorie trend</h2>
+        <div class="chart-ranges" role="group" aria-label="Trend range">
+          <button class="btn secondary chart-range-btn" type="button" data-range="30d" aria-pressed="true">30 days</button>
+          <button class="btn secondary chart-range-btn" type="button" data-range="3m" aria-pressed="false">3 months</button>
+          <button class="btn secondary chart-range-btn" type="button" data-range="6m" aria-pressed="false">6 months</button>
+          <button class="btn secondary chart-range-btn" type="button" data-range="1y" aria-pressed="false">1 year</button>
+        </div>
+        <div class="chart-wrap"><canvas id="calorieChart" aria-label="Daily calorie trend chart"></canvas></div>
+      </section>
+      <p class="footer-note">Calendar dates follow real calendar years, including leap days. Data is saved to your client-code profile when you select “Save this day.”</p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script>
+    const CALORIE_TRACKER_API_URL = 'https://script.google.com/macros/s/AKfycbyrev5Gl4P0_gEwsymLzfrJQR9FNQz6WdkUePowM2hhXDnE-E8U9nDctI7gETZxLEHUGQ/exec';
+    const FOOD_DATABASE = [
+      { name: 'Apple', calories: 52, serving: '100 g' },
+      { name: 'Banana', calories: 89, serving: '100 g' },
+      { name: 'Chicken breast, cooked', calories: 165, serving: '100 g' },
+      { name: 'Egg, large', calories: 78, serving: '1 large egg' },
+      { name: 'Oats, rolled, dry', calories: 389, serving: '100 g' },
+      { name: 'Potato, boiled', calories: 87, serving: '100 g' },
+      { name: 'Rice, white, cooked', calories: 130, serving: '100 g' },
+      { name: 'Salmon, cooked', calories: 208, serving: '100 g' },
+      { name: 'Whole milk', calories: 61, serving: '100 ml' },
+      { name: 'Greek yogurt, plain', calories: 59, serving: '100 g' }
+    ];
+    const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const loginForm = document.getElementById('loginForm');
+    const clientCodeInput = document.getElementById('clientCode');
+    const loginButton = document.getElementById('loginButton');
+    const loginStatus = document.getElementById('loginStatus');
+    const loginPanel = document.getElementById('loginPanel');
+    const trackerArea = document.getElementById('trackerArea');
+    const yearSelect = document.getElementById('yearSelect');
+    const monthSelect = document.getElementById('monthSelect');
+    const foodNameInput = document.getElementById('foodName');
+    const foodCaloriesInput = document.getElementById('foodCalories');
+    const foodStatus = document.getElementById('foodStatus');
+    const saveStatus = document.getElementById('saveStatus');
+    const entriesList = document.getElementById('entriesList');
+    const daysByDate = {};
+    const loadedYears = new Set();
+    const yearLoads = new Map();
+    let approvedCode = '';
+    let selectedDate = '';
+    let displayYear = new Date().getFullYear();
+    let displayMonth = new Date().getMonth();
+    let chart = null;
+    let chartRange = '30d';
+    let saving = false;
+    let estimateApplied = false;
+    let sessionGeneration = 0;
+
+    function setStatus(element, message, type) {
+      element.textContent = message;
+      element.className = 'status' + (type ? ' ' + type : '');
+    }
+
+    function applyTheme(theme) {
+      document.body.setAttribute('data-theme', theme);
+      document.documentElement.style.colorScheme = theme;
+      try { localStorage.setItem('ag-check-in-theme', theme); } catch (error) { /* Theme still applies without storage. */ }
+      renderChart();
+    }
+
+    function safeRequestUrl() {
+      if (!CALORIE_TRACKER_API_URL || CALORIE_TRACKER_API_URL.includes('PASTE_YOUR_NEW_APPS_SCRIPT')) {
+        throw new Error('Calorie Tracker is not connected yet. Complete the Apps Script setup first.');
+      }
+      return CALORIE_TRACKER_API_URL;
+    }
+
+    async function requestApi(action, details) {
+      let response;
+      try {
+        response = await fetch(safeRequestUrl(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: JSON.stringify(Object.assign({ action: action, code: approvedCode }, details || {}))
+        });
+      } catch (error) {
+        console.error('Calorie Tracker web app request failed:', error);
+        throw new Error('Could not reach the Calorie Tracker web app. Redeploy it with access set to Anyone, and confirm this page uses its deployed /exec URL.');
+      }
+      if (!response.ok) {
+        throw new Error('Calorie Tracker returned HTTP ' + response.status + '. Check that its web app deployment allows access to Anyone.');
+      }
+      let result;
+      try {
+        result = await response.json();
+      } catch (error) {
+        console.error('Calorie Tracker returned a non-JSON response:', error);
+        throw new Error('Calorie Tracker returned a non-JSON response. This often means the web app is not publicly accessible; check its deployment access settings.');
+      }
+      if (!result || result.ok !== true) throw new Error(result && result.error || 'The request could not be completed.');
+      return result;
+    }
+
+    function dateKey(year, month, day) {
+      return year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    }
+
+    function caloriesForDay(date) {
+      return (daysByDate[date] || []).reduce((total, entry) => total + Number(entry.calories || 0), 0);
+    }
+
+    function renderYearOptions() {
+      const currentYear = new Date().getFullYear();
+      yearSelect.replaceChildren();
+      for (let year = currentYear; year <= currentYear + 99; year++) {
+        const option = document.createElement('option');
+        option.value = String(year);
+        option.textContent = String(year);
+        yearSelect.append(option);
+      }
+      yearSelect.value = String(displayYear);
+      monthSelect.replaceChildren();
+      MONTH_NAMES.forEach((name, month) => {
+        const option = document.createElement('option');
+        option.value = String(month);
+        option.textContent = name;
+        monthSelect.append(option);
+      });
+      monthSelect.value = String(displayMonth);
+    }
+
+    function renderCalendar() {
+      const title = document.getElementById('calendarTitle');
+      const grid = document.getElementById('calendarGrid');
+      title.textContent = MONTH_NAMES[displayMonth] + ' ' + displayYear;
+      grid.replaceChildren();
+      ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach((name) => {
+        const label = document.createElement('div');
+        label.className = 'weekday';
+        label.setAttribute('role', 'columnheader');
+        label.textContent = name;
+        grid.append(label);
+      });
+      const firstDay = new Date(displayYear, displayMonth, 1);
+      const offset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(displayYear, displayMonth + 1, 0).getDate();
+      const today = new Date();
+      for (let index = 0; index < 42; index++) {
+        const dayNumber = index - offset + 1;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'day';
+        button.setAttribute('role', 'gridcell');
+        if (dayNumber < 1 || dayNumber > daysInMonth) {
+          button.disabled = true;
+          button.setAttribute('aria-hidden', 'true');
+        } else {
+          const date = dateKey(displayYear, displayMonth, dayNumber);
+          button.dataset.date = date;
+          if (date === selectedDate) button.classList.add('selected');
+          if (displayYear === today.getFullYear() && displayMonth === today.getMonth() && dayNumber === today.getDate()) button.classList.add('today');
+          const number = document.createElement('span');
+          number.className = 'day-number';
+          number.textContent = String(dayNumber);
+          const total = document.createElement('span');
+          total.className = 'day-total';
+          const calories = caloriesForDay(date);
+          total.textContent = calories ? calories.toLocaleString() + ' kcal' : '—';
+          button.append(number, total);
+          button.setAttribute('aria-label', date + ', ' + calories + ' calories');
+          button.addEventListener('click', () => selectDate(date));
+        }
+        grid.append(button);
+      }
+      document.getElementById('monthlyTotal').textContent = monthTotal().toLocaleString() + ' kcal';
+    }
+
+    function monthTotal() {
+      let total = 0;
+      const days = new Date(displayYear, displayMonth + 1, 0).getDate();
+      for (let day = 1; day <= days; day++) total += caloriesForDay(dateKey(displayYear, displayMonth, day));
+      return total;
+    }
+
+    function selectDate(date) {
+      selectedDate = date;
+      document.getElementById('selectedDateTitle').textContent = new Date(date + 'T12:00:00').toLocaleDateString(undefined, {
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+      });
+      renderCalendar();
+      renderEntries();
+      setStatus(saveStatus, '', '');
+      refreshChartData();
+    }
+
+    function renderEntries() {
+      const entries = daysByDate[selectedDate] || [];
+      entriesList.replaceChildren();
+      if (!entries.length) {
+        const empty = document.createElement('li');
+        empty.className = 'muted';
+        empty.textContent = 'No food logged for this day yet.';
+        entriesList.append(empty);
+      }
+      entries.forEach((entry, index) => {
+        const item = document.createElement('li');
+        item.className = 'entry';
+        const detail = document.createElement('span');
+        detail.className = 'entry-meta';
+        const name = document.createElement('strong');
+        name.textContent = entry.name;
+        const calories = document.createElement('span');
+        calories.textContent = ' — ' + Number(entry.calories).toLocaleString() + ' kcal';
+        detail.append(name, calories);
+        if (entry.source === 'google-estimate' || entry.source === 'gemini-estimate') {
+          const provenance = document.createElement('span');
+          provenance.className = 'muted';
+          provenance.textContent = entry.source === 'google-estimate' ? ' (Google Search estimate)' : ' (Gemini estimate)';
+          detail.append(provenance);
+        }
+        const remove = document.createElement('button');
+        remove.className = 'btn secondary danger';
+        remove.type = 'button';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', 'Remove ' + entry.name);
+        remove.addEventListener('click', () => {
+          entries.splice(index, 1);
+          if (!entries.length) delete daysByDate[selectedDate];
+          renderEntries();
+          renderCalendar();
+          renderChart();
+          setStatus(saveStatus, 'Changes not saved yet.', '');
+        });
+        item.append(detail, remove);
+        entriesList.append(item);
+      });
+      document.getElementById('dailyTotal').textContent = caloriesForDay(selectedDate).toLocaleString() + ' kcal';
+      document.getElementById('monthlyTotal').textContent = monthTotal().toLocaleString() + ' kcal';
+    }
+
+    function chartDateRange() {
+      const endDate = selectedDate
+        ? new Date(selectedDate + 'T12:00:00')
+        : new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate(), 12);
+      let startDate = new Date(endDate);
+      if (chartRange === '30d') {
+        startDate.setDate(startDate.getDate() - 29);
+      } else {
+        const months = chartRange === '3m' ? 3 : chartRange === '6m' ? 6 : 12;
+        const targetMonth = new Date(endDate.getFullYear(), endDate.getMonth() - months, 1, 12);
+        const lastDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
+        startDate = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(endDate.getDate(), lastDay), 12);
+      }
+
+      const firstAvailableDate = new Date(new Date().getFullYear(), 0, 1, 12);
+      if (startDate < firstAvailableDate) startDate = firstAvailableDate;
+      return { startDate, endDate };
+    }
+
+    async function refreshChartData() {
+      const range = chartDateRange();
+      for (let year = range.startDate.getFullYear(); year <= range.endDate.getFullYear(); year++) {
+        try {
+          await loadYear(year);
+        } catch (error) {
+          setStatus(saveStatus, error.message, 'error');
+          return;
+        }
+      }
+      renderChart();
+    }
+
+    function renderChart() {
+      const canvas = document.getElementById('calorieChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      const range = chartDateRange();
+      const labels = [];
+      const values = [];
+      const date = new Date(range.startDate);
+      while (date <= range.endDate) {
+        const key = dateKey(date.getFullYear(), date.getMonth(), date.getDate());
+        labels.push(date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+        values.push(caloriesForDay(key));
+        date.setDate(date.getDate() + 1);
+      }
+      const isLight = document.body.getAttribute('data-theme') === 'light';
+      const color = isLight ? '#b08720' : '#ffd400';
+      if (chart) chart.destroy();
+      chart = new Chart(canvas, {
+        type: 'line',
+        data: { labels: labels, datasets: [{
+          label: 'Calories', data: values, borderColor: color, backgroundColor: color + '22',
+          borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0.18, fill: true
+        }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: isLight ? '#222' : '#fff', font: { family: 'Rajdhani', size: 14 } } } },
+          scales: {
+            x: { ticks: { color: isLight ? '#555' : '#bbb', maxTicksLimit: 12, font: { family: 'Rajdhani' } }, grid: { color: isLight ? '#ddd' : '#282828' } },
+            y: { beginAtZero: true, ticks: { color: isLight ? '#555' : '#bbb', font: { family: 'Rajdhani' } }, grid: { color: isLight ? '#ddd' : '#282828' } }
+          }
+        }
+      });
+      const rangeLabels = { '30d': '30 days', '3m': '3 months', '6m': '6 months', '1y': '1 year' };
+      document.getElementById('chartTitle').textContent = 'Daily calorie trend — ' +
+        rangeLabels[chartRange] + ' ending ' +
+        range.endDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    document.querySelectorAll('.chart-range-btn').forEach((button) => {
+      button.addEventListener('click', () => {
+        chartRange = button.dataset.range;
+        document.querySelectorAll('.chart-range-btn').forEach((rangeButton) => {
+          rangeButton.setAttribute('aria-pressed', String(rangeButton === button));
+        });
+        refreshChartData();
+      });
+    });
+
+    async function loadYear(year) {
+      if (loadedYears.has(year)) return;
+      const generation = sessionGeneration;
+      const loadKey = generation + ':' + year;
+      if (yearLoads.has(loadKey)) return yearLoads.get(loadKey);
+      const loading = (async () => {
+        const result = await requestApi('load', { year: year });
+        if (generation !== sessionGeneration) return;
+        Object.keys(result.days || {}).forEach((date) => { daysByDate[date] = result.days[date]; });
+        loadedYears.add(year);
+        renderCalendar();
+        renderEntries();
+        renderChart();
+      })();
+      yearLoads.set(loadKey, loading);
+      try {
+        await loading;
+      } finally {
+        if (yearLoads.get(loadKey) === loading) yearLoads.delete(loadKey);
+      }
+    }
+
+    function clearUserData() {
+      sessionGeneration++;
+      Object.keys(daysByDate).forEach((date) => { delete daysByDate[date]; });
+      loadedYears.clear();
+      yearLoads.clear();
+    }
+
+    function findFood(name) {
+      const normalized = name.trim().toLowerCase();
+      return FOOD_DATABASE.find((food) => food.name.toLowerCase() === normalized);
+    }
+
+    function parseCaloriesFromTitle() {
+      const expression = /\b(\d+(?:\.\d+)?)\s*(kcal|kilocalories?|calories?)\b/i;
+      const match = foodNameInput.value.match(expression);
+      if (match) {
+        foodCaloriesInput.value = String(Math.round(Number(match[1])));
+        foodNameInput.value = foodNameInput.value.replace(expression, '').replace(/\s{2,}/g, ' ').trim();
+        return;
+      }
+      const food = findFood(foodNameInput.value);
+      if (food) foodCaloriesInput.value = String(food.calories);
+    }
+
+    document.getElementById('foodOptions').replaceChildren(...FOOD_DATABASE.map((food) => {
+      const option = document.createElement('option');
+      option.value = food.name;
+      option.label = food.calories + ' kcal / ' + food.serving + ' (average)';
+      return option;
+    }));
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const code = clientCodeInput.value.trim().toUpperCase();
+      if (!code) return setStatus(loginStatus, 'Please enter your client code.', 'error');
+      loginButton.disabled = true;
+      setStatus(loginStatus, 'Checking code and loading your saved days...', '');
+      clearUserData();
+      approvedCode = code;
+      try {
+        renderYearOptions();
+        await loadYear(displayYear);
+        const today = new Date();
+        selectDate(dateKey(today.getFullYear(), today.getMonth(), today.getDate()));
+        loginPanel.classList.add('hidden');
+        trackerArea.classList.remove('hidden');
+        document.getElementById('logoutButton').classList.remove('hidden');
+      } catch (error) {
+        approvedCode = '';
+        setStatus(loginStatus, error.message, 'error');
+      } finally {
+        loginButton.disabled = false;
+      }
+    });
+
+    document.getElementById('foodForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = foodNameInput.value.trim();
+      const calories = Number(foodCaloriesInput.value);
+      if (!name || !Number.isFinite(calories) || calories < 0 || calories > 100000) {
+        return setStatus(foodStatus, 'Enter a food name and a valid calorie amount.', 'error');
+      }
+      const selectedFood = findFood(name);
+      const source = selectedFood ? 'database' : (estimateApplied ? 'gemini-estimate' : 'manual');
+      const savedName = selectedFood ? selectedFood.name + ' (' + selectedFood.serving + ')' : name;
+      if (!daysByDate[selectedDate]) daysByDate[selectedDate] = [];
+      daysByDate[selectedDate].push({ id: String(Date.now()) + Math.random().toString(16).slice(2), name: savedName, calories: Math.round(calories), source });
+      foodNameInput.value = '';
+      foodCaloriesInput.value = '';
+      estimateApplied = false;
+      document.getElementById('estimateDetails').replaceChildren();
+      setStatus(foodStatus, 'Added. Save this day to keep the change.', 'success');
+      renderEntries();
+      renderCalendar();
+      renderChart();
+    });
+
+    foodNameInput.addEventListener('input', () => {
+      estimateApplied = false;
+      parseCaloriesFromTitle();
+    });
+    foodNameInput.addEventListener('change', parseCaloriesFromTitle);
+
+    document.getElementById('estimateButton').addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      const query = foodNameInput.value.trim();
+      if (!query) return setStatus(foodStatus, 'Enter a food or brand name first.', 'error');
+      button.disabled = true;
+      setStatus(foodStatus, 'Estimating with Gemini (no live web search)...', '');
+      document.getElementById('estimateDetails').replaceChildren();
+      try {
+        const result = await requestApi('estimate', { food: query });
+        foodCaloriesInput.value = String(result.estimate.calories);
+        estimateApplied = true;
+        const detail = document.createElement('p');
+        detail.className = 'estimate-note';
+        detail.textContent = 'Estimate: ' + result.estimate.calories + ' kcal' +
+          (result.estimate.serving ? ' / ' + result.estimate.serving : '') +
+          ' · ' + result.estimate.confidence + ' confidence. ' + (result.estimate.note || '');
+        const container = document.getElementById('estimateDetails');
+        container.append(detail);
+        if (result.estimate.sources && result.estimate.sources.length) {
+          const list = document.createElement('ul');
+          list.className = 'source-list';
+          result.estimate.sources.forEach((source) => {
+            const item = document.createElement('li');
+            const link = document.createElement('a');
+            link.href = source.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = source.title || source.url;
+            item.append(link);
+            list.append(item);
+          });
+          container.append(list);
+        }
+        setStatus(foodStatus, 'Review the estimate, then select Add food.', 'success');
+      } catch (error) {
+        setStatus(foodStatus, error.message, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.getElementById('saveButton').addEventListener('click', async (event) => {
+      if (saving) return;
+      saving = true;
+      event.currentTarget.disabled = true;
+      setStatus(saveStatus, 'Saving this day...', '');
+      try {
+        await requestApi('saveDay', { year: displayYear, date: selectedDate, entries: daysByDate[selectedDate] || [] });
+        setStatus(saveStatus, 'Saved to your client-code profile.', 'success');
+      } catch (error) {
+        setStatus(saveStatus, error.message, 'error');
+      } finally {
+        saving = false;
+        event.currentTarget.disabled = false;
+      }
+    });
+
+    yearSelect.addEventListener('change', async () => {
+      displayYear = Number(yearSelect.value);
+      try {
+        await loadYear(displayYear);
+        const day = Number(selectedDate.slice(-2));
+        const lastDay = new Date(displayYear, displayMonth + 1, 0).getDate();
+        selectDate(dateKey(displayYear, displayMonth, Math.min(day || 1, lastDay)));
+      } catch (error) { setStatus(saveStatus, error.message, 'error'); }
+    });
+
+    monthSelect.addEventListener('change', () => {
+      displayMonth = Number(monthSelect.value);
+      const day = Number(selectedDate.slice(-2)) || 1;
+      selectDate(dateKey(displayYear, displayMonth, Math.min(day, new Date(displayYear, displayMonth + 1, 0).getDate())));
+    });
+
+    async function changeMonth(amount) {
+      const next = new Date(displayYear, displayMonth + amount, 1);
+      const currentYear = new Date().getFullYear();
+      if (next.getFullYear() < currentYear || next.getFullYear() > currentYear + 99) return;
+      const yearChanged = next.getFullYear() !== displayYear;
+      displayYear = next.getFullYear();
+      displayMonth = next.getMonth();
+      yearSelect.value = String(displayYear);
+      monthSelect.value = String(displayMonth);
+      if (yearChanged) {
+        try {
+          await loadYear(displayYear);
+        } catch (error) {
+          setStatus(saveStatus, error.message, 'error');
+          return;
+        }
+      }
+      const day = Number(selectedDate.slice(-2)) || 1;
+      const nextDate = dateKey(displayYear, displayMonth, Math.min(day, new Date(displayYear, displayMonth + 1, 0).getDate()));
+      selectDate(nextDate);
+      renderChart();
+    }
+    document.getElementById('previousMonth').addEventListener('click', () => changeMonth(-1));
+    document.getElementById('nextMonth').addEventListener('click', () => changeMonth(1));
+
+    document.getElementById('logoutButton').addEventListener('click', () => {
+      approvedCode = '';
+      clearUserData();
+      trackerArea.classList.add('hidden');
+      loginPanel.classList.remove('hidden');
+      document.getElementById('logoutButton').classList.add('hidden');
+      clientCodeInput.value = '';
+      setStatus(loginStatus, 'You have been logged out.', '');
+    });
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      applyTheme(document.body.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+    });
+    applyTheme(document.documentElement.getAttribute('data-theme') || 'dark');
+    renderYearOptions();
+    document.getElementById('calendarTitle').textContent = MONTH_NAMES[displayMonth] + ' ' + displayYear;
+    document.getElementById('chartTitle').textContent = 'Daily calorie trend — ' + displayYear;
+  </script>
+</body>
+</html>
