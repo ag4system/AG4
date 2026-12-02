@@ -680,8 +680,9 @@
 
     document.getElementById('saveButton').addEventListener('click', async (event) => {
       if (saving) return;
+      const button = event.currentTarget;
       saving = true;
-      event.currentTarget.disabled = true;
+      button.disabled = true;
       setStatus(saveStatus, 'Saving this day...', '');
       try {
         await requestApi('saveDay', { year: displayYear, date: selectedDate, entries: daysByDate[selectedDate] || [] });
@@ -690,7 +691,7 @@
         setStatus(saveStatus, error.message, 'error');
       } finally {
         saving = false;
-        event.currentTarget.disabled = false;
+        button.disabled = false;
       }
     });
 
